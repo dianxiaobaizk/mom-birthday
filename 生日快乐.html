@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>妈妈生日快乐</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; overflow-x: hidden; font-family: "Microsoft YaHei", sans-serif; -webkit-overflow-scrolling: touch; }
+  
+  #world { position: relative; width: 100vw; height: 300vh; overflow: hidden; }
+
+  /* 标题 */
+  #title {
+    position: absolute; top: 35vh; width: 100%; text-align: center;
+    z-index: 10; pointer-events: none;
+  }
+  h1 { color: #fff; font-size: 3.2em; margin: 0; text-shadow: 0 0 20px #ff4d4d, 0 0 40px #ff4d4d; }
+
+  /* 掉落物：用 CSS 动画，完全交给 GPU 渲染 */
+  .falling {
+    position: absolute; top: 0; left: 0;
+    will-change: transform;
+    animation: fallDown linear forwards;
+  }
+
+  /* 地平线 */
+  #ground-bg {
+    position: absolute; top: 300vh; width: 100vw; height: 100vh;
+    background: linear-gradient(to bottom, #0a0000, #000);
+  }
+
+  /* 堆积物 */
+  .pile {
+    position: absolute;
+    transform-origin: bottom center;
+    will-change: transform;
+  }
+</style>
+</head>
+<body>
+
+  <div id="world">
+    <div id="title">
+      <h1>妈妈生日快乐</h1>
+    </div>
+    <div id="ground-bg"></div>
+  </div>
+
+<script>
+  const emojis = ['🎂', '❤️', '🍰', '💖', '✨'];
+  const world = document.getElementById('world');
+
+  const BLOCKS = 30; 
+  const heights = new Array(BLOCKS).fill(0); 
+  
+  const vh = window.innerHeight;
+  const groundLevel = 3 * vh; 
+
+  let pileCount = 0;
+  // 【改动点1】：把堆积上限从 40 提升到 120，山会更厚实！
+  const MAX_PILE_DOM = 120; 
+
+  function spawnItem() {
+    const el = document.createElement('div');
+    el.className = 'falling';
+    el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+
+    // 稍微放大了一点点掉落物
+    const size = Math.random() * 20 + 20; 
+    el.style.fontSize = size + 'px';
+
+    const xPercent = (Math.random() + Math.random()) / 2; 
+    const xPos = xPercent * window.innerWidth;
+    const blockIndex = Math.floor(xPercent * BLOCKS);
+
+    const currentPileHeight = heights[blockIndex];
+    const collisionY = groundLevel - currentPileHeight - (size / 2);
+
+    el.style.transform = `translate3d(${xPos}px, -50px, 0)`;
+    
+    // 速度稍微快一点点，增加爽快感
+    el.style.animationDuration = (Math.random() * 1.2 + 1.3) + 's'; // 1.3 - 2.5 秒
+    
+    const styleSheet = document.styleSheets[0];
+    const keyframeName = 'fall_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+    styleSheet.insertRule(`@keyframes ${keyframeName} { to { transform: translate3d(${xPos}px, ${collisionY}px, 0); } }`, styleSheet.cssRules.length);
+    el.style.animationName = keyframeName;
+
+    world.appendChild(el);
+
+    el.addEventListener('animationend', () => {
+      el.remove();
+      createPile(xPos, currentPileHeight, size);
+      heights[blockIndex] += size * 0.5; 
+    });
+  }
+
+  function createPile(xPos, baseHeight, size) {
+    pileCount++;
+    if (pileCount > MAX_PILE_DOM) return; 
+
+    const el = document.createElement('div');
+    el.className = 'pile';
+    el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+    
+    el.style.left = xPos + 'px';
+    el.style.top = (groundLevel - baseHeight - size) + 'px'; 
+    el.style.fontSize = size + 'px';
+    el.style.transform = `rotate(${Math.random() * 60 - 30}deg)`;
+    
+    world.appendChild(el);
+  }
+
+  // 【改动点2】：掉落频率从 400ms 加快到 150ms，天上会密密麻麻下蛋糕雨！
+  setInterval(spawnItem, 150); 
+
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    document.getElementById('title').style.opacity = Math.max(0, 1 - scrollY / (vh * 0.5));
+  });
+</script>
+</body>
+</html>
